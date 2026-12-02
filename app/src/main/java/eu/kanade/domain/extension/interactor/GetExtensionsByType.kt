@@ -15,18 +15,19 @@ class GetExtensionsByType(
 ) {
 
     fun subscribe(): Flow<Extensions> {
-        val enabledContentWarnings = preferences.enabledContentWarnings.get()
-
         return combine(
             preferences.enabledLanguages.changes(),
+            preferences.enabledContentWarnings.changes(),
             extensionManager.loadedExtensionsFlow,
             extensionManager.notLoadedExtensionsFlow,
             extensionManager.availableExtensionsFlow,
-        ) { enabledLanguages, _loaded, _notLoaded, _available ->
+        ) { enabledLanguages, enabledContentWarnings, _loaded, _notLoaded, _available ->
             val byName = compareBy<Extension, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
 
             val (loadedUpdates, loaded) = _loaded.partition { it.hasUpdate }
-            val (notLoadedUpdates, notLoaded) = _notLoaded.partition { it.hasUpdate }
+            val (notLoadedUpdates, notLoaded) = _notLoaded
+                .filterNot { it.reason is Extension.NotLoaded.Reason.Filtered }
+                .partition { it.hasUpdate }
 
             val updates = (loadedUpdates + notLoadedUpdates).sortedWith(byName)
 

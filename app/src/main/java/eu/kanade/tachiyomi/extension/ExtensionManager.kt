@@ -169,6 +169,8 @@ class ExtensionManager(
 
             notLoadedExtensionMapFlow.value = extensions
                 .filterIsInstance<Extension.NotLoaded>()
+                // Keep filtered extensions out of notLoaded so disallowed content warnings never surface in UI or updates
+                .filterNot { it.reason is Extension.NotLoaded.Reason.Filtered }
                 .associateBy { it.pkgName }
 
             // Newly loaded extensions have no status derived from the store index yet
@@ -359,7 +361,11 @@ class ExtensionManager(
 
         override suspend fun onExtensionNotLoaded(extension: Extension.NotLoaded) = loadMutex.withLock {
             loadedExtensionMapFlow.update { it - extension.pkgName }
-            notLoadedExtensionMapFlow.update { it + extension }
+            if (extension.reason is Extension.NotLoaded.Reason.Filtered) {
+                notLoadedExtensionMapFlow.update { it - extension.pkgName }
+            } else {
+                notLoadedExtensionMapFlow.update { it + extension }
+            }
             refreshStatuses()
         }
 
