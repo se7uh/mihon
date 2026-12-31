@@ -122,6 +122,8 @@ class SourcePreferences(
 
     fun dataSaverServer() = preferenceStore.getString("data_saver_server", "")
 
+    fun dataSaverApiKey() = preferenceStore.getString("data_saver_api_key", "")
+
     fun dataSaverColorBW() = preferenceStore.getBoolean("data_saver_color_bw", false)
 
     fun dataSaverExcludedSources() = preferenceStore.getStringSet("data_saver_excluded", emptySet())

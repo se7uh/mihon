@@ -441,6 +441,12 @@ data object SettingsAdvancedScreen : SearchableSettings {
                     subtitle = "Enter Bandwidth Hero Proxy server URL",
                     visible = dataSaver == DataSaver.BANDWIDTH_HERO,
                 ),
+                Preference.PreferenceItem.EditTextPreference(
+                    preference = sourcePreferences.dataSaverApiKey(),
+                    title = "Bandwidth Hero API Key",
+                    subtitle = "Optional API key sent to the proxy server",
+                    visible = dataSaver == DataSaver.BANDWIDTH_HERO,
+                ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = sourcePreferences.dataSaverDownloader(),
                     title = "Use data saver in downloader",

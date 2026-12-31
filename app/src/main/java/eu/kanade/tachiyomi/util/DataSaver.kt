@@ -60,6 +60,7 @@ private fun createDataSaver(type: SourcePreferences.DataSaver, preferences: Sour
 
 private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver {
     private val dataSavedServer = preferences.dataSaverServer().get().trimEnd('/')
+    private val apiKey = preferences.dataSaverApiKey().get().trim()
 
     private val ignoreJpg = preferences.dataSaverIgnoreJpeg().get()
     private val ignoreGif = preferences.dataSaverIgnoreGif().get()
@@ -86,7 +87,7 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver
 
     private fun getUrl(imageUrl: String): String {
         // Network Request sent for the Bandwidth Hero Proxy server
-        return buildBandwidthHeroUrl(dataSavedServer, format, quality, colorBW, avifEnabled, imageUrl)
+        return buildBandwidthHeroUrl(dataSavedServer, format, quality, colorBW, avifEnabled, imageUrl, apiKey)
     }
 
     private fun Preference<Boolean>.toIntRepresentation() = if (get()) "1" else "0"
@@ -99,9 +100,12 @@ internal fun buildBandwidthHeroUrl(
     colorBW: String,
     avifEnabled: String,
     imageUrl: String,
+    apiKey: String = "",
 ): String {
     val encodedImageUrl = URLEncoder.encode(imageUrl, StandardCharsets.UTF_8.toString())
-    return "$server/?jpeg=$format&l=$quality&bw=$colorBW&avif=$avifEnabled&url=$encodedImageUrl"
+    val encodedApiKey = URLEncoder.encode(apiKey, StandardCharsets.UTF_8.toString())
+    val apiKeyParam = if (apiKey.isNotBlank()) "&key=$encodedApiKey" else ""
+    return "$server/?jpeg=$format&l=$quality&bw=$colorBW&avif=$avifEnabled&url=$encodedImageUrl$apiKeyParam"
 }
 
 private class WsrvNlDataSaver(preferences: SourcePreferences) : DataSaver {
