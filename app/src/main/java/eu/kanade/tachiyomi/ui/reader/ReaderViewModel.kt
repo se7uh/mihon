@@ -95,7 +95,8 @@ import tachiyomi.source.local.image.LocalCoverManager
 import tachiyomi.source.local.isLocal
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -196,7 +197,7 @@ class ReaderViewModel(
     /**
      * The time the chapter was started reading
      */
-    private var chapterReadStartTime: Instant? = null
+    private var chapterReadStartTime: TimeMark? = null
 
     // Serializes the progress writes, which outlive the reader, so they are applied in order
     private val progressWrites = Mutex()
@@ -382,6 +383,7 @@ class ReaderViewModel(
      * Loads the given [chapter] with this [loader] and updates the currently active chapters.
      * Callers must handle errors.
      */
+    @IgnorableReturnValue
     private suspend fun loadChapter(
         loader: ChapterLoader,
         chapter: ReaderChapter,
@@ -647,7 +649,7 @@ class ReaderViewModel(
      * Completing a chapter is saved right away. Other page changes are saved once the reader settles on a page, or
      * when [saveChapterProgress] is called, so flipping through pages doesn't write to the database on every page.
      */
-    private fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
+    private fun updateChapterProgress(readerChapter: ReaderChapter, page: ReaderPage) {
         val pageIndex = page.index
 
         mutableState.update {
@@ -729,7 +731,7 @@ class ReaderViewModel(
     }
 
     fun restartReadTimer() {
-        chapterReadStartTime = Clock.System.now()
+        chapterReadStartTime = TimeSource.Monotonic.markNow()
     }
 
     /**
@@ -750,7 +752,7 @@ class ReaderViewModel(
 
             val chapterId = readerChapter.chapter.id
             val endTime = Clock.System.now()
-            val sessionReadDuration = chapterReadStartTime?.let { (endTime - it).inWholeMilliseconds } ?: 0
+            val sessionReadDuration = chapterReadStartTime?.elapsedNow()?.inWholeMilliseconds ?: 0
             chapterReadStartTime = null
 
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
@@ -943,9 +945,8 @@ class ReaderViewModel(
      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.
      */
-    fun saveImage() {
-        val page = (state.value.dialog as? Dialog.PageActions)?.page
-        if (page?.status != Page.State.Ready) return
+    fun saveImage(page: ReaderPage) {
+        if (page.status != Page.State.Ready) return
         val manga = manga ?: return
 
         val notifier = SaveImageNotifier(context)
